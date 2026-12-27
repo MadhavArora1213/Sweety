@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: sweety
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sweety-local}
+      POSTGRES_DB: sweety
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sweety -d sweety"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - sweety-data:/var/lib/postgresql
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://sweety:${POSTGRES_PASSWORD:-sweety-local}@db:5432/sweety
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      PORT: 3001
+      COOKIE_SECURE: "false"
+    ports:
+      - "127.0.0.1:3001:3001"
+volumes:
+  sweety-data:
